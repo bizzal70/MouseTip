@@ -160,7 +160,7 @@ end
 
 -- Other addons that move tooltips themselves: MouseTip says so once, since
 -- the two would pull the tooltip in different directions.
-local OTHER_TOOLTIP_ADDONS = { "ElvUI", "TipTac", "TipTop", "TinyTooltip" }
+local OTHER_TOOLTIP_ADDONS = { "ElvUI", "TipTac", "TipTop", "TinyTooltip", "Leatrix_Plus" }
 
 -- Key bindings (Key Bindings > AddOns > MouseTip).
 BINDING_HEADER_MOUSETIP = "MouseTip"

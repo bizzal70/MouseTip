@@ -1,5 +1,9 @@
 # MouseTip
 
+## 0.3.1
+
+- Leatrix Plus is now among the addons MouseTip mentions once at login if it also places tooltips (with ElvUI, TipTac, TipTop and TinyTooltip), so you know which to turn off if tooltips jump about.
+
 ## 0.3.0
 
 - **Starts on the right input:** after logging in, MouseTip now starts the way you last played on that computer: on a handheld, tooltips go straight to the lower right corner instead of the cursor until you touched the controller. It still switches the moment you change between the controller and the mouse.
