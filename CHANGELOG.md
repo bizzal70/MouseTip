@@ -1,5 +1,9 @@
 # MouseTip
 
+## 0.4.0
+
+- **Found a bug? Copy it:** when MouseTip hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/mousetip errors` lists them, `/mousetip errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/mousetip errors clear` empties the log. The game's own error handling is unchanged.
+
 ## 0.3.1
 
 - Leatrix Plus is now among the addons MouseTip mentions once at login if it also places tooltips (with ElvUI, TipTac, TipTop and TinyTooltip), so you know which to turn off if tooltips jump about.
