@@ -1,5 +1,9 @@
 # MouseTip
 
+## 0.4.1
+
+- **Every failure goes in the error log:** when a part of MouseTip runs into trouble and carries on (the ones it used to catch quietly), that's now noted in the error log too, with which part it was, as well as Lua errors. `/mousetip errors` shows them; with your saved data shared, they can be read from either device.
+
 ## 0.4.0
 
 - **Found a bug? Copy it:** when MouseTip hits a Lua error it now notes it (the last 25, repeats counted rather than repeated) and says so in chat once. `/mousetip errors` lists them, `/mousetip errors copy` opens them ready to copy into a comment on CurseForge or an issue on GitHub, and `/mousetip errors clear` empties the log. The game's own error handling is unchanged.

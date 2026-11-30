@@ -191,4 +191,4 @@ local function RegisterSettings()
     local category = Settings.RegisterCanvasLayoutCategory(panel, "MouseTip")
     Settings.RegisterAddOnCategory(category)
 end
-pcall(RegisterSettings)
+ns.Try("RegisterSettings", RegisterSettings)
