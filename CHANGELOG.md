@@ -1,5 +1,13 @@
 # MouseTip
 
+## 0.6.1
+
+- New icon in the AddOns list: an eye (Mind Vision), so it no longer shares MacroKit's note.
+- With a controller, B closes the loot window again while one of MouseTip's windows is open (it used to close MouseTip's window and leave the loot up).
+- Under the hood: the shared controller files (PadClose.lua, DPad.lua) are now the same in every addon of the suite.
+- Under the hood: README's "More from this author" list refreshed (handhelds like the Legion Go, current descriptions).
+- Under the hood: when something inside the addon goes wrong, the error log keeps every answer the code was giving back (a function returning a gap, like 1, nil, 3, lost the 3).
+
 ## 0.6.0
 
 - **Off means off:** with "Show tooltips at the mouse" unticked (or `/mousetip off`), MouseTip no longer changes the tooltip's size either. A size it had set goes back to the game's own.
