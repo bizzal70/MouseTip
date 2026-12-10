@@ -191,3 +191,72 @@ do
     check(type(MouseTip_ToggleOptions) == "function" and type(MouseTip_Toggle) == "function", "key bindings for the options and on/off")
 end
 
+
+-- 0.6.0: Off leaves tooltips fully alone; "Using now"; row tips; one corner function.
+do
+    local ns = LoadAddon(ADDON_DIR, "MouseTip")
+    MouseTipDB = { enabled = true, scaleMouse = 1.3, scalePad = 1 }
+    Fire("ADDON_LOADED", "MouseTip")
+    Fire("GAME_PAD_ACTIVE_CHANGED", false)
+    local calls = {}
+    local tip = setmetatable({}, { __index = function() return function() end end })
+    rawset(tip, "SetScale", function(_, s) calls[#calls + 1] = s end)
+    ns.ApplyScale(tip)
+    check(calls[#calls] == 1.3, "on: the mouse size is used")
+    SlashCmdList.MOUSETIP("off")
+    ns.ApplyScale(tip)
+    check(calls[#calls] == 1, "turned off: the size it set is put back to the game's own")
+    local n = #calls
+    ns.ApplyScale(tip); ns.ApplyScale(tip)
+    check(#calls == n, "and after that, off leaves the tooltip's size alone")
+    SlashCmdList.MOUSETIP("on")
+    ns.ApplyScale(tip)
+    check(calls[#calls] == 1.3, "back on, the size returns")
+
+    -- The corner placement goes through one function made once, not a new
+    -- closure each time a tooltip shows.
+    local made = 0
+    local realPcall = pcall
+    pcall = function(fn, ...) if type(fn) == "function" then made = made + 1; rawset(_G, "LAST_PCALLED", fn) end return realPcall(fn, ...) end
+    Fire("GAME_PAD_ACTIVE_CHANGED", true)
+    local t = { SetOwner = function() end, ClearAllPoints = function() end, SetPoint = function() end }
+    GameTooltip_SetDefaultAnchor(t, UIParent); local first = LAST_PCALLED
+    GameTooltip_SetDefaultAnchor(t, UIParent)
+    pcall = realPcall
+    check(first and LAST_PCALLED == first, "the controller corner uses the same function every time")
+
+    -- Options: the "Using now" line and the row tips.
+    local mark = #Frames()
+    SlashCmdList.MOUSETIP("")
+    local statusLine
+    for _, f in ipairs(Frames()) do
+        local text = rawget(f, "__text")
+        if type(text) == "string" and text:find("^Using now:") then statusLine = f end
+    end
+    check(statusLine and statusLine.__text:find("Using now: controller", 1, true), "the options say a controller is in use now")
+    Fire("GAME_PAD_ACTIVE_CHANGED", false)
+    check(statusLine.__text == "Using now: mouse", "and switch to the mouse as the game does")
+    local rows = {}
+    for i = mark + 1, #Frames() do
+        local f = Frames()[i]
+        if rawget(f, "Refresh") and rawget(f, "tip") then rows[#rows + 1] = f end
+    end
+    check(#rows == 6, "every option row has a tip")
+    local lines = {}
+    rawset(GameTooltip, "AddLine", function(_, text) lines[#lines + 1] = text end)
+    rawset(GameTooltip, "IsOwned", function(_, who) return GameTooltip.__owner and GameTooltip.__owner[1] == who end)
+    rows[1].__scripts.OnEnter(rows[1])
+    check(GameTooltip.__owner[1] == rows[1] and lines[2] and lines[2]:find("leaves every tooltip alone", 1, true),
+        "hovering a row shows its tip")
+    rows[1].__scripts.OnLeave(rows[1])
+    check(not GameTooltip:IsShown(), "and leaving hides it")
+    lines = {}
+    MouseTipOptions.SmartNavigationOnSelect(MouseTipOptions, rows[2])
+    check(GameTooltip.__owner[1] == rows[2] and GameTooltip:IsShown() and lines[2] and lines[2]:find("fight", 1, true),
+        "the controller's cursor arriving on a row shows its tip too")
+    MouseTipOptions.SmartNavigationOnSelect(MouseTipOptions, rows[3])
+    check(GameTooltip.__owner[1] == rows[3], "moving on shows the next row's tip")
+    MouseTipOptions:Hide(); MouseTipOptions.__scripts.OnHide(MouseTipOptions)
+    check(not GameTooltip:IsShown(), "closing the window takes the tip away")
+    check(type(ns.FitOptions) == "function" and ns.FitOptions() >= 300, "the window widens to fit its longest line")
+end

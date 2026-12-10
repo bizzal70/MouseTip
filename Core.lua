@@ -47,6 +47,16 @@ function ns.Position()
     return ns.POSITIONS[1]
 end
 
+-- Playing with a controller: there is no mouse pointer to follow, so the
+-- lower right corner of the screen, out of the way. One function made once
+-- and handed to pcall with its arguments (not a new closure per tooltip:
+-- world tooltips show many times a second while the camera moves).
+local function PlaceInCorner(tooltip, parent)
+    tooltip:SetOwner(parent or UIParent, "ANCHOR_NONE")
+    tooltip:ClearAllPoints()
+    tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -(CONTAINER_OFFSET_X or 0) - 13, CONTAINER_OFFSET_Y or 0)
+end
+
 -- Runs after the game has given a tooltip its default place, and gives it a
 -- place at the cursor instead.
 local function MoveToCursor(tooltip, parent)
@@ -55,13 +65,7 @@ local function MoveToCursor(tooltip, parent)
     if not db.inCombat and InCombatLockdown() then return end
     if tooltip.IsForbidden and tooltip:IsForbidden() then return end
     if db.padCorner and ns.padActive then
-        -- Playing with a controller: there is no mouse pointer to follow,
-        -- so the lower right corner of the screen, out of the way.
-        pcall(function()
-            tooltip:SetOwner(parent or UIParent, "ANCHOR_NONE")
-            tooltip:ClearAllPoints()
-            tooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -(CONTAINER_OFFSET_X or 0) - 13, CONTAINER_OFFSET_Y or 0)
-        end)
+        pcall(PlaceInCorner, tooltip, parent)
         return
     end
     local position = ns.Position()
@@ -74,16 +78,19 @@ hooksecurefunc("GameTooltip_SetDefaultAnchor", MoveToCursor)
 
 -- The tooltip's size for the input in use. At the game's own size (100%)
 -- it is left alone, so other tooltip addons' sizes aren't fought over.
+-- Turned off, MouseTip leaves tooltips fully alone: no size either (a size
+-- it set before being turned off is put back to the game's own once).
 local sized = false
 function ns.ApplyScale(tooltip)
     local db = ns.db
     if not db or (tooltip.IsForbidden and tooltip:IsForbidden()) then return end
-    local scale = ns.padActive and db.scalePad or db.scaleMouse
+    local scale = 1
+    if db.enabled then scale = ns.padActive and db.scalePad or db.scaleMouse end
     if scale == 1 and not sized then return end
     sized = scale ~= 1
     pcall(tooltip.SetScale, tooltip, scale)
 end
-GameTooltip:HookScript("OnShow", function(self) ns.ApplyScale(self) end)
+GameTooltip:HookScript("OnShow", ns.ApplyScale)
 
 function ns.ScaleLabel(scale)
     return ("%d%%"):format(math.floor((scale or 1) * 100 + 0.5))
@@ -141,7 +148,7 @@ SlashCmdList.MOUSETIP = function(msg)
         return
     else
         ns.Print("/mousetip - open the options")
-        ns.Print("/mousetip on, off or toggle - tooltips at the mouse, or in the game's usual place")
+        ns.Print("/mousetip on, off or toggle - tooltips at the mouse, or left alone (the game's usual place and size)")
         ns.Print("/mousetip above, right or left - where the tooltip sits beside the cursor")
         ns.Print("/mousetip combat - whether tooltips also follow the mouse in combat")
         ns.Print("/mousetip pad - with a controller, tooltips in the lower right corner (on) or at the cursor")
@@ -177,6 +184,8 @@ frame:SetScript("OnEvent", function(self, event, loaded)
     if event == "GAME_PAD_ACTIVE_CHANGED" then
         ns.padActive = loaded and true or false
         if ns.db then ns.db.lastPad = ns.padActive end
+        -- The options' "Using now" line follows the switch.
+        if ns.OptionsShown and ns.OptionsShown() then ns.RefreshOptions() end
         return
     end
     if event == "PLAYER_LOGIN" then

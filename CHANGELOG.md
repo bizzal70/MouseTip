@@ -1,5 +1,13 @@
 # MouseTip
 
+## 0.6.0
+
+- **Off means off:** with "Show tooltips at the mouse" unticked (or `/mousetip off`), MouseTip no longer changes the tooltip's size either. A size it had set goes back to the game's own.
+- **The options say which input you're using now:** "Using now: controller" or "Using now: mouse", so it's clear which of the two sizes applies. It changes as you pick up or put down the controller.
+- **Every option row explains itself:** hover a row, or move the controller's cursor onto it, for a one-line tip.
+- **The options window widens to fit** a bigger text size or a handheld's scaling, instead of cutting text off.
+- **A little lighter:** placing a tooltip in the controller corner no longer makes a new throwaway function each time a tooltip shows.
+
 ## 0.5.4
 
 - **Its page in the game's Options > AddOns is back:** the game refused to place the page's button (an error at every login), so the page wasn't listed. Fixed.

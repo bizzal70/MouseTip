@@ -28,7 +28,7 @@ end
 
 local ACCENT_R, ACCENT_G, ACCENT_B = 0.85, 0.63, 0.40
 
-local window
+local window, status
 local controls = {}
 
 local function Fill(frame, r, g, b, a)
@@ -52,17 +52,36 @@ local function Outline(frame, alpha)
     Edge("TOPRIGHT", "BOTTOMRIGHT", true)
 end
 
+-- The one-line tip a row shows under the mouse, or as the controller's
+-- cursor arrives on it. One function for every row (each keeps its words
+-- in row.tip).
+local function ShowRowTip(row)
+    if not row.tip then return end
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(row.tipTitle or "MouseTip")
+    GameTooltip:AddLine(row.tip, 1, 1, 1, true)
+    GameTooltip:Show()
+end
+local function HideRowTip(row)
+    if GameTooltip:IsOwned(row) then GameTooltip:Hide() end
+end
+
 -- A row that reads its text and tick from the saved settings each time it
--- is refreshed, and changes them when clicked.
-local function CreateRow(parent, y, isCheckbox, getText, isTicked, onClick)
+-- is refreshed, and changes them when clicked. `tip` is its hover line.
+local function CreateRow(parent, y, isCheckbox, getText, isTicked, onClick, tipTitle, tip)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(300, 24)
+    row.isCheckbox = isCheckbox
+    row.tipTitle, row.tip = tipTitle, tip
+    row:SetScript("OnEnter", ShowRowTip)
+    row:SetScript("OnLeave", HideRowTip)
     row:SetPoint("TOPLEFT", 14, y)
     local hover = row:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(1, 1, 1, 0.07)
 
     local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.label = label
     local tick
     if isCheckbox then
         local box = CreateFrame("Frame", nil, row)
@@ -97,7 +116,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 252)
+    window:SetSize(328, 258)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -142,15 +161,21 @@ local function CreateWindow()
     CreateRow(window, -46, true,
         function() return "Show tooltips at the mouse" end,
         function() return ns.db.enabled end,
-        function() ns.db.enabled = not ns.db.enabled end)
+        function() ns.db.enabled = not ns.db.enabled end,
+        "Show tooltips at the mouse",
+        "Ticked: tooltips for creatures, players and objects show at the mouse. Not ticked: MouseTip leaves every tooltip alone (place and size).")
     CreateRow(window, -74, true,
         function() return "In combat too" end,
         function() return ns.db.inCombat end,
-        function() ns.db.inCombat = not ns.db.inCombat end)
+        function() ns.db.inCombat = not ns.db.inCombat end,
+        "In combat too",
+        "Not ticked: during a fight, tooltips stay in the game's usual corner.")
     CreateRow(window, -102, true,
         function() return "With a controller: lower right corner" end,
         function() return ns.db.padCorner end,
-        function() ns.db.padCorner = not ns.db.padCorner end)
+        function() ns.db.padCorner = not ns.db.padCorner end,
+        "With a controller: lower right corner",
+        "A controller has no mouse pointer to follow, so tooltips go to the lower right corner. Not ticked: at the cursor, as with the mouse.")
     -- Cycles through the positions.
     CreateRow(window, -138, false,
         function() return "Position: " .. ns.Position().label end,
@@ -162,22 +187,83 @@ local function CreateWindow()
                     return
                 end
             end
-        end)
+        end,
+        "Position",
+        "Where the tooltip sits beside the mouse pointer. Press to try the next place.")
     -- Tooltip size, cycled, separately for the mouse and a controller.
     CreateRow(window, -170, false,
         function() return "Size with the mouse: " .. ns.ScaleLabel(ns.db.scaleMouse) end,
         nil,
-        function() ns.NextScale("scaleMouse") end)
+        function() ns.NextScale("scaleMouse") end,
+        "Size with the mouse",
+        "How big tooltips are while you use the mouse. Press for the next size; 100% is the game's own size.")
     CreateRow(window, -200, false,
         function() return "Size with a controller: " .. ns.ScaleLabel(ns.db.scalePad) end,
         nil,
-        function() ns.NextScale("scalePad") end)
+        function() ns.NextScale("scalePad") end,
+        "Size with a controller",
+        "How big tooltips are while you use a controller (bigger reads better on a handheld). Press for the next size.")
+
+    -- Which input the game says is in use now, so it's clear which of the
+    -- two sizes (and the corner) applies at the moment.
+    status = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    status:SetPoint("TOPLEFT", 16, -234)
+    status:SetJustifyH("LEFT")
+
+    -- The controller's cursor doesn't hover: a row's tip comes up as the
+    -- cursor arrives on it, and goes as it moves on or the window closes.
+    local follow = window.SmartNavigationOnSelect
+    local focused
+    window.SmartNavigationOnSelect = function(self, button)
+        if follow then follow(self, button) end
+        if focused and focused ~= button then HideRowTip(focused) end
+        focused = button
+        if button and button.tip then ns.Try("pad tip", ShowRowTip, button) end
+    end
+    window:HookScript("OnHide", function()
+        if focused then HideRowTip(focused) end
+        focused = nil
+    end)
+end
+
+-- As wide as the longest line needs (a bigger text size, or a handheld's
+-- scaling, makes the text wider than the window was made for).
+local ROW_WIDTH, WINDOW_WIDTH = 300, 328
+function ns.FitOptions()
+    if not window then return end
+    local widest = ROW_WIDTH
+    for _, control in ipairs(controls) do
+        local width = tonumber((control.label:GetStringWidth())) or 0
+        -- A tick box and its gap come before a checkbox's text; a button's text is centred.
+        local needed = control.isCheckbox and (2 + 14 + 8 + width + 10) or (width + 24)
+        if needed > widest then widest = math.ceil(needed) end
+    end
+    if status then
+        local width = tonumber((status:GetStringWidth())) or 0
+        if width + 4 > widest then widest = math.ceil(width + 4) end
+    end
+    for _, control in ipairs(controls) do control:SetWidth(widest) end
+    window:SetWidth(math.max(WINDOW_WIDTH, widest + 28))
+    return widest
+end
+
+function ns.StatusText()
+    if ns.padActive then
+        return "Using now: controller" .. (ns.db.padCorner and " (tooltips in the lower right corner)" or "")
+    end
+    return "Using now: mouse"
+end
+
+function ns.OptionsShown()
+    return window and window:IsShown() or false
 end
 
 function ns.RefreshOptions()
     for _, control in ipairs(controls) do
         control.Refresh()
     end
+    if status then status:SetText(ns.StatusText()) end
+    ns.FitOptions()
 end
 
 function ns.ToggleOptions()
@@ -187,6 +273,8 @@ function ns.ToggleOptions()
     else
         ns.RefreshOptions()
         window:Show()
+        -- Again once the text has been drawn and measured.
+        if C_Timer and C_Timer.After then C_Timer.After(0, function() ns.Try("FitOptions", ns.FitOptions) end) end
     end
 end
 

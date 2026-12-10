@@ -14,11 +14,13 @@ Type `/mousetip` (or `/mtip`) to open the options, use the addon's entry in the 
 
 | Setting | What it does | Command |
 |---|---|---|
-| Show tooltips at the mouse | Turns the addon on or off | `/mousetip on`, `off`, `toggle` |
+| Show tooltips at the mouse | Turns the addon on or off. Off leaves every tooltip alone: the game's own place and size | `/mousetip on`, `off`, `toggle` |
 | In combat too | Whether tooltips also follow the mouse during combat | `/mousetip combat` |
 | With a controller: lower right corner | While you play with a controller (no mouse pointer to follow), tooltips go to the lower right corner of the screen; back on the mouse, they follow the cursor again. On by default | `/mousetip pad` |
 | Position | Above, to the right of, or to the left of the cursor | `/mousetip above`, `right`, `left` |
 | Size with the mouse / with a controller | Tooltip text size, set apart for each (bigger on a handheld, the usual size on a PC). At 100% the game's own size is left alone | `/mousetip size` (for the input in use) |
+
+The options also say which input the game sees you using now (controller or mouse), so you know which size applies. Hover a row, or move the controller's cursor onto it, for a one-line explanation.
 
 ## Known limits
 
