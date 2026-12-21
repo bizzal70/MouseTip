@@ -1,5 +1,9 @@
 # MouseTip
 
+## 0.6.2
+
+- **B, A, X and Y no longer stop working after you close a window by touching the screen.** Back on the controller, the closed window still held them.
+
 ## 0.6.1
 
 - New icon in the AddOns list: an eye (Mind Vision), so it no longer shares MacroKit's note.
