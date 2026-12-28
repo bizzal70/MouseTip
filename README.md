@@ -30,6 +30,8 @@ The options also say which input the game sees you using now (controller or mous
 
 ## Controller
 
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+
 While you play with a controller, tooltips for things in the world go to the lower right corner of the screen instead of following a mouse pointer that is not there. The moment you use the mouse again they follow the cursor. After logging in it starts the way you last played on that computer, so a handheld starts in the corner. Turn this off with `/mousetip pad` or in the options.
 
 With a game controller, the **B** button closes the MouseTip options, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
