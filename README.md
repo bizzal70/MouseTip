@@ -36,6 +36,8 @@ While you play with a controller, tooltips for things in the world go to the low
 
 With a game controller, the **B** button closes the MouseTip options, like the X and Escape do. While a window is open, B closes it; once it is closed, B goes back to whatever you have it set to. When a fight starts, B goes straight back to its usual job, even with the window open.
 
+With a controller, tooltips keep off the window: beside it where there is room. Where there isn't, the button hints say **X Details**; X shows the tooltip under or over the row you're on, and X again puts it away.
+
 ## Found a bug?
 
 If something goes wrong, MouseTip notes the Lua error and says so in chat once. Type `/mousetip errors` to see what it noted, or `/mousetip errors copy` to open it ready to copy (Ctrl+C), then paste it into a comment on the addon's CurseForge page or an [issue on GitHub](https://github.com/bizzal70/MouseTip/issues). Read it first: it can name items or characters. `/mousetip errors clear` empties the log.

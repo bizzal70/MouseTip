@@ -57,7 +57,7 @@ end
 -- in row.tip).
 local function ShowRowTip(row)
     if not row.tip then return end
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    if not ns.PadHints.Own(row, "ANCHOR_RIGHT") then return end
     GameTooltip:AddLine(row.tipTitle or "MouseTip")
     GameTooltip:AddLine(row.tip, 1, 1, 1, true)
     GameTooltip:Show()
