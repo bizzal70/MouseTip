@@ -10,6 +10,8 @@ Tooltips for buttons, bag items and spells already appear beside what you point 
 
 ## Options
 
+New here? **How to use**, at the top of the options (or `/mousetip how`), is one short page with the few things to know. It shows by itself the first time a new player opens the options.
+
 Type `/mousetip` (or `/mtip`) to open the options, use the addon's entry in the minimap's addon list, find it in the game's **Options > AddOns**, or set a key for it in Key Bindings.
 
 | Setting | What it does | Command |
@@ -30,7 +32,7 @@ The options also say which input the game sees you using now (controller or mous
 
 ## Controller
 
-With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo).
+With the game's controller menus on, a line under the window says what each button does right now, with pictures that match your controller (Xbox, PlayStation or Nintendo). This page uses the Xbox names: on a PlayStation controller A is Cross, B is Circle, X is Square and Y is Triangle, and on a Nintendo one A and B, and X and Y, are the other way around.
 
 While you play with a controller, tooltips for things in the world go to the lower right corner of the screen instead of following a mouse pointer that is not there. The moment you use the mouse again they follow the cursor. After logging in it starts the way you last played on that computer, so a handheld starts in the corner. Turn this off with `/mousetip pad` or in the options.
 
@@ -86,6 +88,6 @@ To also upload to CurseForge and Wago, two things are needed once:
 
 Before each release: raise `## Version:` in `MouseTip.toc` and add the version to `CHANGELOG.md`.
 
-## Licence
+## License
 
 MIT. See `LICENSE`.

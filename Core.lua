@@ -123,6 +123,9 @@ SlashCmdList.MOUSETIP = function(msg)
     if command == "" or command == "options" then
         ns.ToggleOptions()
         return
+    elseif command == "how" or command == "howto" then
+        ns.ShowHowTo(ns.OptionsShown() and MouseTipOptions or nil)
+        return
     elseif command == "on" then
         ns.db.enabled = true
     elseif command == "off" then
@@ -207,7 +210,7 @@ frame:SetScript("OnEvent", function(self, event, loaded)
         return
     end
     if loaded ~= addonName then return end
-    MouseTipDB = MouseTipDB or {}
+    if MouseTipDB == nil then MouseTipDB = { howToDue = true } end    -- "How to use", once (HowTo.lua)
     for key, value in pairs(defaults) do
         if MouseTipDB[key] == nil then
             MouseTipDB[key] = value

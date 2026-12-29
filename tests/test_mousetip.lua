@@ -53,6 +53,32 @@ GameTooltip_SetDefaultAnchor(fragile, UIParent)
 check(fragile.placed, "if the client refuses the move, nothing breaks")
 
 -- options window
+-- "How to use": first, once, for a new player (HowTo.lua).
+do
+    local page
+    local function Heads() local all = {} for _, s in ipairs(page.steps) do local t = s.head:GetText() if t and t ~= "" then all[#all + 1] = t end end return table.concat(all, " / ") end
+    local function Text(at) return page.steps[at].text:GetText() end
+    local function Close() page:Hide(); page.__scripts.OnHide(page) end      -- the game says so when a window closes
+    local function Pad(on, run) local old = ns.PadHints.PadUI; ns.PadHints.PadUI = function() return on end; run(); ns.PadHints.PadUI = old end
+    check(ns.db.howToDue == true, "how to use: due for a new install")
+    Pad(false, function() SlashCmdList.MOUSETIP("") end)
+    page = ns.howToPage
+    check(page and page:IsShown() and not ns.OptionsShown() and not ns.db.howToDue, "how to use: first, before the options")
+    check(Heads() == "Point at anything / Playing with a controller? / Too small to read? / In the way during a fight?", "how to use: its steps: " .. Heads())
+    Close()
+    check(MouseTipOptions:IsShown(), "how to use: Got it goes on to the options")
+    local how = MouseTipOptions.how
+    local function Press() how.__scripts.OnClick(how) end
+    Pad(true, function() Press(); check(Text(3):find("Size with a controller", 1, true), "how to use: with a controller, its own size") end)
+    Close()
+    ns.db.enabled = false
+    Press()
+    check(Heads() == "It's switched off now", "how to use: switched off, it says so")
+    ns.db.enabled = true
+    Close()
+    SlashCmdList.MOUSETIP("")
+    check(not ns.OptionsShown() and not page:IsShown(), "how to use: closed, both")
+end
 SlashCmdList.MOUSETIP("")
 check(MouseTipOptions:IsShown(), "/mousetip opens the options")
 local before = { ns.db.enabled, ns.db.inCombat, ns.db.position }

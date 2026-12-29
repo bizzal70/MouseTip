@@ -1,5 +1,12 @@
 # MouseTip
 
+## 0.9.0
+
+- **New: How to use.** One short page with pictures: where tooltips show with the mouse and with a controller, making them bigger, and fights. New players see it once, the first time they open the options. Everyone can open it with **How to use** at the top of the options, or `/mousetip how`.
+- The options window is solid now, so nothing shows through from behind.
+- **Your controller's own button names everywhere:** PlayStation and Nintendo controllers get their own button names in MouseTip's texts.
+- New file: needs a full restart of the game (not just /reload).
+
 ## 0.8.0
 
 - **With a controller, tooltips no longer cover the window.** With room beside the window, the tooltip sits there. With no room, as on a handheld, the list stays clear and the line of button hints says **X Details**: X shows the tooltip under or over the row you're on, and keeps showing it as you move. X again puts it away. X keeps its usual job when there is nothing to show.
