@@ -3,7 +3,7 @@
 ## Notes: Shows tooltips at the mouse cursor instead of the corner of the screen, and switches to the corner when you pick up a controller. Type /mousetip.
 ## Author: bizzal70
 ## Category: Bizzal's Forever Toolkit
-## Version: 0.9.0
+## Version: 0.9.1
 ## SavedVariables: MouseTipDB
 ## X-Curse-Project-ID: 1743831
 ## IconTexture: Interface\Icons\Spell_Holy_MindVision
