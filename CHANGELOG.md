@@ -1,5 +1,10 @@
 # MouseTip
 
+## 0.10.2
+
+- **Fixed: no tooltip at a vendor selling gear.** When the game made room for the "Equipped" tooltips, the item's own one disappeared.
+- **The "Equipped" tooltips show under it, side by side.** With two weapons on, they lay on each other, on your bags, or on the vendor's list.
+
 ## 0.10.1
 
 - **At a vendor, a wide tooltip stays off your bags.** With your bags open, it gets a little smaller to fit between the vendor's window and the bags. Before, it lay over the corner of them.

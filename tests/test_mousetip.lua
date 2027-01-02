@@ -68,6 +68,18 @@ do
     check(own[1] == item and own[2] == "ANCHOR_NONE" and point[1] == "TOPLEFT" and point[2] == MerchantFrame and point[3] == "TOPRIGHT", "at a vendor, the tooltip goes to the right of the window")
     own, point = Over(elsewhere)
     check(own[2] == "ANCHOR_RIGHT" and not point, "a button outside the vendor's window is left alone")
+    -- Gear: the game moves it over for the "Equipped" tooltips.
+    do
+        local was = rawget(GameTooltip, "GetOwner")
+        GameTooltip.GetOwner = function(self) return self.__owner[1] end
+        Over(item); GameTooltip.__point = nil
+        GameTooltip:SetAnchorType("ANCHOR_NONE", -200, 0)
+        local back = GameTooltip.__point
+        check(back and back[1] == "TOPLEFT" and back[2] == MerchantFrame, "gear: moved over by the game, it's back beside the window")
+        Over(elsewhere); GameTooltip:SetAnchorType("ANCHOR_RIGHT", -200, 0)
+        check(GameTooltip.__point == nil, "a tooltip that isn't the vendor's stays where the game moved it")
+        GameTooltip.GetOwner = was
+    end
     At(MerchantFrame, 800, 1140)
     own, point = Over(item)
     check(point[1] == "TOPRIGHT" and point[3] == "TOPLEFT", "no room on the right: on the left")
@@ -124,6 +136,45 @@ do
         check(350 + 470 * scaled <= 796, "a bigger size picked in the options still fits")
         ns.db.scalePad = 1; GameTooltip:SetOwner(elsewhere, "ANCHOR_RIGHT")
         check(scaled == 1, "and back")
+        -- The "Equipped" ones: under it, side by side (the rogue's numbers).
+        do
+            ContainerFrame3:Hide()
+            ContainerFrameCombinedBags = CreateFrame("Frame"); Box(ContainerFrameCombinedBags, 796, 1210, 527, 82); ContainerFrameCombinedBags:Show()
+            local function Side(w, h)
+                local f = CreateFrame("Frame"); f.at = 0.96
+                f.GetWidth = function() return w end; f.GetHeight = function() return h end
+                f.GetScale = function(self) return self.at end; f.GetEffectiveScale = f.GetScale
+                f.SetScale = function(self, to) self.at = to end
+                f:Show(); return f
+            end
+            local one, two = Side(251, 195), Side(252, 211)
+            local oldSides, oldEff = rawget(GameTooltip, "shoppingTooltips"), rawget(GameTooltip, "GetEffectiveScale")
+            GameTooltip.shoppingTooltips = { one, two }
+            GameTooltip.GetEffectiveScale = function() return 1 end
+            Show(440, 147)
+            ns.VendorEquipped({ tooltip = GameTooltip })
+            check(one.__point[2] == GameTooltip and one.__point[3] == "BOTTOMLEFT", "equipped: the first goes under the item's tooltip")
+            check(two.__point[2] == one and two.__point[3] == "TOPRIGHT", "equipped: the second beside it, not on it")
+            check(350 + 251 * one.at + 252 * two.at <= 796 and one.at > 0.8, "equipped: just small enough to stay off the bags: " .. one.at)
+            local was = one.at; ns.VendorEquipped({ tooltip = GameTooltip })
+            check(one.at == was, "equipped: the same again, no flicker")
+            -- The game's own places come back: put right at the next update.
+            one.GetNumPoints = function() return 2 end
+            one.GetPoint = function() return "TOP", GameTooltip end
+            one.__point = nil; ns.CheckEquipped(GameTooltip)
+            check(one.__point and one.__point[3] == "BOTTOMLEFT", "equipped: moved back by the game, they go under it again")
+            one.GetNumPoints = function() return 1 end
+            one.__point = nil; ns.CheckEquipped(GameTooltip)
+            check(one.__point == nil, "equipped: already in place, nothing is done")
+            one.__point = nil; ns.VendorEquipped({ tooltip = CreateFrame("Frame") })
+            check(one.__point == nil, "equipped: another tooltip's are left alone")
+            GameTooltip:SetOwner(elsewhere, "ANCHOR_RIGHT")
+            check(one.at == 0.96 and two.at == 0.96, "equipped: their own size back anywhere else")
+            Show(440, 600); one.__point = nil; ns.VendorEquipped({ tooltip = GameTooltip })
+            check(one.__point == nil and one.at == 0.96, "equipped: no room under it, the game's own place")
+            GameTooltip.shoppingTooltips, GameTooltip.GetEffectiveScale = oldSides, oldEff
+            GameTooltip:SetOwner(elsewhere, "ANCHOR_RIGHT")
+        end
         MerchantFrame:Hide(); ContainerFrame3, ContainerFrameCombinedBags, ns.padActive = nil, nil, false
         UIParent.GetEffectiveScale = oldScale
         GameTooltip.GetWidth, GameTooltip.GetHeight, GameTooltip.SetScale = old[1], old[2], old[3]

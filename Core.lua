@@ -97,9 +97,18 @@ local function InVendorWindow(owner)
 end
 
 local placing = false
+local vendorOwner          -- whose tooltip is beside the vendor's window
 -- The side of the vendor's window the tooltip is on now ("right" or
 -- "left"), nil for any other tooltip; and how much smaller it is, to fit.
 local vendorSide, shrink = nil, 1
+local function AnchorBesideVendor(tooltip)
+    tooltip:ClearAllPoints()
+    if vendorSide == "right" then
+        tooltip:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", VENDOR_GAP, 0)
+    else
+        tooltip:SetPoint("TOPRIGHT", MerchantFrame, "TOPLEFT", -VENDOR_GAP, 0)
+    end
+end
 local function PlaceBesideVendor(tooltip, owner)
     local scale = MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local left, right = MerchantFrame:GetLeft() * scale, MerchantFrame:GetRight() * scale
@@ -107,14 +116,8 @@ local function PlaceBesideVendor(tooltip, owner)
     -- No room on either side: the game's own place.
     if not onRight and left < VENDOR_ROOM then return end
     tooltip:SetOwner(owner, "ANCHOR_NONE")
-    tooltip:ClearAllPoints()
-    if onRight then
-        vendorSide = "right"
-        tooltip:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", VENDOR_GAP, 0)
-    else
-        vendorSide = "left"
-        tooltip:SetPoint("TOPRIGHT", MerchantFrame, "TOPLEFT", -VENDOR_GAP, 0)
-    end
+    vendorSide, vendorOwner = onRight and "right" or "left", owner
+    AnchorBesideVendor(tooltip)
 end
 
 function ns.VendorTooltip(tooltip, owner)
@@ -124,6 +127,7 @@ function ns.VendorTooltip(tooltip, owner)
     ns.VendorPlace(tooltip, owner, db)
     -- Not a vendor's tooltip any more: its own size again.
     if not vendorSide and shrink ~= 1 then shrink = 1; ns.ApplyScale(tooltip) end
+    if not vendorSide then ns.EquippedOwnSize() end
 end
 
 function ns.VendorPlace(tooltip, owner, db)
@@ -136,6 +140,18 @@ function ns.VendorPlace(tooltip, owner, db)
 end
 hooksecurefunc(GameTooltip, "SetOwner", ns.VendorTooltip)
 
+-- Gear: the game moves the tooltip over to make room for the "Equipped" ones
+-- (TooltipComparisonManager, SetAnchorType), which leaves one placed by hand
+-- without a place. Put it back; the "Equipped" ones follow it.
+function ns.KeepBesideVendor(tooltip)
+    if placing or not vendorSide or not MerchantFrame or not MerchantFrame:IsShown() then return end
+    placing = true
+    pcall(function() if tooltip:GetOwner() == vendorOwner then AnchorBesideVendor(tooltip) end end)
+    placing = false
+end
+if GameTooltip.SetAnchorType then hooksecurefunc(GameTooltip, "SetAnchorType", ns.KeepBesideVendor) end
+
+local VENDOR_SMALLEST, BAGS_GAP = 0.75, 4
 -- The open bags (one window, or one for each bag), left to right edge. Only
 -- those the tooltip would reach: between `top` and `bottom` on the screen.
 local function EachBag(top, bottom, run)
@@ -150,24 +166,30 @@ local function EachBag(top, bottom, run)
     for index = 1, 13 do Look(_G["ContainerFrame" .. index]) end
 end
 
+-- The room between the vendor's window and what is next on that side: your
+-- bags (where they reach between `top` and `bottom`) or the screen's edge.
+local function RoomBesideVendor(top, bottom)
+    local scale = MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local left, right = MerchantFrame:GetLeft() * scale - VENDOR_GAP, MerchantFrame:GetRight() * scale + VENDOR_GAP
+    local room = vendorSide == "right" and UIParent:GetWidth() - right or left
+    EachBag(top, bottom, function(bagLeft, bagRight)
+        if vendorSide == "right" and bagLeft >= right then room = math.min(room, bagLeft - right - BAGS_GAP)
+        elseif vendorSide == "left" and bagRight <= left then room = math.min(room, left - bagRight - BAGS_GAP) end
+    end)
+    return room
+end
+
 -- Once the tooltip has its lines: too wide for the room between the vendor
 -- and your bags (or the edge of the screen), it gets a little smaller. Never
 -- so small that it can't be read: then it lies on the bags, as before.
-local VENDOR_SMALLEST, BAGS_GAP = 0.75, 4
 local function FitVendor(tooltip)
     if not vendorSide or not MerchantFrame then return end
     local width, height = tooltip:GetWidth(), tooltip:GetHeight()
     if issecretvalue and (issecretvalue(width) or issecretvalue(height)) then return end
     if width <= 0 then return end
     local base = ns.padActive and ns.db.scalePad or ns.db.scaleMouse
-    local scale = MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local left, right = MerchantFrame:GetLeft() * scale - VENDOR_GAP, MerchantFrame:GetRight() * scale + VENDOR_GAP
-    local top = MerchantFrame:GetTop() * scale
-    local room = vendorSide == "right" and UIParent:GetWidth() - right or left
-    EachBag(top, top - height * base, function(bagLeft, bagRight)
-        if vendorSide == "right" and bagLeft >= right then room = math.min(room, bagLeft - right - BAGS_GAP)
-        elseif vendorSide == "left" and bagRight <= left then room = math.min(room, left - bagRight - BAGS_GAP) end
-    end)
+    local top = MerchantFrame:GetTop() * MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local room = RoomBesideVendor(top, top - height * base)
     local fit = room / (width * base)
     if fit >= 1 then fit = 1
     elseif fit * base < VENDOR_SMALLEST then fit = math.min(1, VENDOR_SMALLEST / base) end
@@ -179,6 +201,64 @@ function ns.FitVendor(tooltip) pcall(FitVendor, tooltip) end
 GameTooltip:HookScript("OnShow", ns.FitVendor)
 -- Other addons' lines (prices) come later and make it wider.
 GameTooltip:HookScript("OnSizeChanged", ns.FitVendor)
+
+-- The "Equipped" tooltips go under the item's own, side by side. The game puts
+-- them next to it, where there's no room for two: they lay on each other and
+-- on your bags, or on the vendor's list (seen 1 Jan 2027).
+local EQUIPPED_GAP = 24      -- room for the "Equipped" tab on top of them
+local ownScale = {}          -- their own sizes, to give back
+local function EquippedOwnSize()
+    for side, scale in pairs(ownScale) do side:SetScale(scale); ownScale[side] = nil end
+end
+ns.EquippedOwnSize = EquippedOwnSize
+local function PlaceEquipped(tooltip)
+    local shown, wide, tall = {}, 0, 0
+    for _, side in ipairs(tooltip.shoppingTooltips) do
+        if side:IsShown() then
+            shown[#shown + 1] = side
+            ownScale[side] = ownScale[side] or side:GetScale()
+            -- As big as it would be at its own size.
+            local full = side:GetEffectiveScale() / side:GetScale() * ownScale[side] / UIParent:GetEffectiveScale()
+            wide, tall = wide + side:GetWidth() * full, math.max(tall, side:GetHeight() * full)
+        end
+    end
+    if #shown == 0 or wide <= 0 then return end
+    local top = MerchantFrame:GetTop() * MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        - tooltip:GetHeight() * tooltip:GetEffectiveScale() / UIParent:GetEffectiveScale() - EQUIPPED_GAP
+    local fit = math.max(VENDOR_SMALLEST, math.min(1, RoomBesideVendor(top, top - tall) / wide))
+    -- No room under it: where the game put them.
+    if top - tall * fit < 0 then EquippedOwnSize(); return end
+    local near, far = "LEFT", "RIGHT"
+    if vendorSide == "left" then near, far = far, near end
+    for index, side in ipairs(shown) do
+        local scale = ownScale[side] * fit
+        if math.abs(side:GetScale() - scale) > 0.001 then side:SetScale(scale) end
+        side:ClearAllPoints()
+        if index == 1 then side:SetPoint("TOP" .. near, tooltip, "BOTTOM" .. near, 0, -EQUIPPED_GAP)
+        else side:SetPoint("TOP" .. near, shown[index - 1], "TOP" .. far, 0, 0) end
+    end
+end
+function ns.VendorEquipped(manager)
+    if not vendorSide or not MerchantFrame or not MerchantFrame:IsShown() or manager.tooltip ~= GameTooltip then return end
+    ns.Try("VendorEquipped", PlaceEquipped, GameTooltip)
+end
+if type(TooltipComparisonManager) == "table" and TooltipComparisonManager.AnchorShoppingTooltips then
+    hooksecurefunc(TooltipComparisonManager, "AnchorShoppingTooltips", ns.VendorEquipped)
+end
+
+-- Something puts them back where the game had them (seen 1 Jan 2027), so look
+-- again right after the tooltip's own update, before it's drawn: no flicker.
+function ns.CheckEquipped(tooltip)
+    if not vendorSide or not MerchantFrame or not MerchantFrame:IsShown() then return end
+    for _, side in ipairs(tooltip.shoppingTooltips or {}) do
+        if side:IsShown() then
+            local _, to = side:GetPoint(1)
+            if side:GetNumPoints() ~= 1 or to ~= tooltip then ns.Try("VendorEquipped", PlaceEquipped, tooltip) end
+            return
+        end
+    end
+end
+GameTooltip:HookScript("OnUpdate", function(self) pcall(ns.CheckEquipped, self) end)
 
 -- The tooltip's size for the input in use. At the game's own size (100%)
 -- it is left alone, so other tooltip addons' sizes aren't fought over.
