@@ -97,6 +97,9 @@ local function InVendorWindow(owner)
 end
 
 local placing = false
+-- The side of the vendor's window the tooltip is on now ("right" or
+-- "left"), nil for any other tooltip; and how much smaller it is, to fit.
+local vendorSide, shrink = nil, 1
 local function PlaceBesideVendor(tooltip, owner)
     local scale = MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local left, right = MerchantFrame:GetLeft() * scale, MerchantFrame:GetRight() * scale
@@ -106,15 +109,25 @@ local function PlaceBesideVendor(tooltip, owner)
     tooltip:SetOwner(owner, "ANCHOR_NONE")
     tooltip:ClearAllPoints()
     if onRight then
+        vendorSide = "right"
         tooltip:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", VENDOR_GAP, 0)
     else
+        vendorSide = "left"
         tooltip:SetPoint("TOPRIGHT", MerchantFrame, "TOPLEFT", -VENDOR_GAP, 0)
     end
 end
 
 function ns.VendorTooltip(tooltip, owner)
     local db = ns.db
-    if placing or not db or not db.enabled or not db.vendorBeside then return end
+    if placing then return end
+    vendorSide = nil
+    ns.VendorPlace(tooltip, owner, db)
+    -- Not a vendor's tooltip any more: its own size again.
+    if not vendorSide and shrink ~= 1 then shrink = 1; ns.ApplyScale(tooltip) end
+end
+
+function ns.VendorPlace(tooltip, owner, db)
+    if not db or not db.enabled or not db.vendorBeside then return end
     if not MerchantFrame or not MerchantFrame:IsShown() then return end
     if tooltip.IsForbidden and tooltip:IsForbidden() then return end
     placing = true
@@ -122,6 +135,50 @@ function ns.VendorTooltip(tooltip, owner)
     placing = false
 end
 hooksecurefunc(GameTooltip, "SetOwner", ns.VendorTooltip)
+
+-- The open bags (one window, or one for each bag), left to right edge. Only
+-- those the tooltip would reach: between `top` and `bottom` on the screen.
+local function EachBag(top, bottom, run)
+    local function Look(bag)
+        if not bag or not bag:IsShown() then return end
+        local scale = bag:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        local left, right = bag:GetLeft(), bag:GetRight()
+        if not left or not right then return end
+        if bag:GetBottom() * scale < top and bag:GetTop() * scale > bottom then run(left * scale, right * scale) end
+    end
+    Look(ContainerFrameCombinedBags)
+    for index = 1, 13 do Look(_G["ContainerFrame" .. index]) end
+end
+
+-- Once the tooltip has its lines: too wide for the room between the vendor
+-- and your bags (or the edge of the screen), it gets a little smaller. Never
+-- so small that it can't be read: then it lies on the bags, as before.
+local VENDOR_SMALLEST, BAGS_GAP = 0.75, 4
+local function FitVendor(tooltip)
+    if not vendorSide or not MerchantFrame then return end
+    local width, height = tooltip:GetWidth(), tooltip:GetHeight()
+    if issecretvalue and (issecretvalue(width) or issecretvalue(height)) then return end
+    if width <= 0 then return end
+    local base = ns.padActive and ns.db.scalePad or ns.db.scaleMouse
+    local scale = MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local left, right = MerchantFrame:GetLeft() * scale - VENDOR_GAP, MerchantFrame:GetRight() * scale + VENDOR_GAP
+    local top = MerchantFrame:GetTop() * scale
+    local room = vendorSide == "right" and UIParent:GetWidth() - right or left
+    EachBag(top, top - height * base, function(bagLeft, bagRight)
+        if vendorSide == "right" and bagLeft >= right then room = math.min(room, bagLeft - right - BAGS_GAP)
+        elseif vendorSide == "left" and bagRight <= left then room = math.min(room, left - bagRight - BAGS_GAP) end
+    end)
+    local fit = room / (width * base)
+    if fit >= 1 then fit = 1
+    elseif fit * base < VENDOR_SMALLEST then fit = math.min(1, VENDOR_SMALLEST / base) end
+    if math.abs(fit - shrink) < 0.001 then return end
+    shrink = fit
+    ns.ApplyScale(tooltip)
+end
+function ns.FitVendor(tooltip) pcall(FitVendor, tooltip) end
+GameTooltip:HookScript("OnShow", ns.FitVendor)
+-- Other addons' lines (prices) come later and make it wider.
+GameTooltip:HookScript("OnSizeChanged", ns.FitVendor)
 
 -- The tooltip's size for the input in use. At the game's own size (100%)
 -- it is left alone, so other tooltip addons' sizes aren't fought over.
@@ -133,6 +190,7 @@ function ns.ApplyScale(tooltip)
     if not db or (tooltip.IsForbidden and tooltip:IsForbidden()) then return end
     local scale = 1
     if db.enabled then scale = ns.padActive and db.scalePad or db.scaleMouse end
+    scale = scale * shrink
     if scale == 1 and not sized then return end
     sized = scale ~= 1
     pcall(tooltip.SetScale, tooltip, scale)

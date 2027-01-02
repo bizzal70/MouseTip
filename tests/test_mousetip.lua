@@ -84,6 +84,50 @@ do
     ns.db.enabled = true
     MerchantFrame:Hide()
     check(Over(item)[2] == "ANCHOR_RIGHT", "nothing once the vendor's window is closed")
+    -- Your bags open: a wide tooltip gets a little smaller to fit (numbers
+    -- of a Legion Go screenshot, 1 Jan 2027).
+    do
+        local scaled
+        local old = { rawget(GameTooltip, "GetWidth"), rawget(GameTooltip, "GetHeight"), rawget(GameTooltip, "SetScale") }
+        GameTooltip.SetScale = function(_, to) scaled = to end
+        local function Box(frame, left, right, top, bottom)
+            At(frame, left, right)
+            frame.GetTop = function() return top end; frame.GetBottom = function() return bottom end
+            frame.GetEffectiveScale = function() return 1 end
+        end
+        local function Size(w, h) GameTooltip.GetWidth = function() return w end; GameTooltip.GetHeight = function() return h end end
+        local function Show(w, h, over) Size(w, h); GameTooltip:SetOwner(over or item, "ANCHOR_RIGHT"); ns.FitVendor(GameTooltip) end
+        local oldScale = rawget(UIParent, "GetEffectiveScale")
+        UIParent.GetEffectiveScale = function() return 1 end
+        ns.padActive, ns.db.scalePad = true, 1
+        Box(MerchantFrame, 10, 340, 654, 230); MerchantFrame:Show()
+        ContainerFrameCombinedBags = CreateFrame("Frame")
+        Box(ContainerFrameCombinedBags, 796, 1210, 607, 82); ContainerFrameCombinedBags:Show()
+        Show(470, 138)
+        check(scaled and 350 + 470 * scaled <= 796 and scaled > 0.9, "bags open: a wide tooltip gets just small enough: " .. tostring(scaled))
+        scaled = nil; Show(470, 138)
+        check(scaled == nil, "the same again a moment later: nothing changes (no flicker)")
+        Show(300, 138)
+        check(scaled == 1, "a narrow one is its own size")
+        scaled = nil; Show(470, 30)
+        check(scaled == nil, "one that ends above the bags is left alone")
+        Show(900, 138)
+        check(scaled == 0.75, "never too small to read")
+        Show(470, 138, elsewhere)
+        check(scaled == 1, "anything else gets its own size back")
+        ContainerFrameCombinedBags:Hide(); scaled = nil; Show(470, 138)
+        check(scaled == nil, "bags closed: its own size")
+        ContainerFrame3 = CreateFrame("Frame"); Box(ContainerFrame3, 796, 980, 607, 300); ContainerFrame3:Show()
+        Show(470, 138)
+        check(scaled and scaled < 1, "separate bag windows count too")
+        ns.db.scalePad = 1.5; Show(470, 138)
+        check(350 + 470 * scaled <= 796, "a bigger size picked in the options still fits")
+        ns.db.scalePad = 1; GameTooltip:SetOwner(elsewhere, "ANCHOR_RIGHT")
+        check(scaled == 1, "and back")
+        MerchantFrame:Hide(); ContainerFrame3, ContainerFrameCombinedBags, ns.padActive = nil, nil, false
+        UIParent.GetEffectiveScale = oldScale
+        GameTooltip.GetWidth, GameTooltip.GetHeight, GameTooltip.SetScale = old[1], old[2], old[3]
+    end
     MerchantFrame, UIParent.GetWidth = nil, oldWidth
     check(Over(item)[2] == "ANCHOR_RIGHT", "no vendor's window at all: no error")
 end

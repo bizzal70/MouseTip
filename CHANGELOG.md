@@ -1,5 +1,9 @@
 # MouseTip
 
+## 0.10.1
+
+- **At a vendor, a wide tooltip stays off your bags.** With your bags open, it gets a little smaller to fit between the vendor's window and the bags. Before, it lay over the corner of them.
+
 ## 0.10.0
 
 - **New: at a vendor, tooltips no longer cover what's for sale.** They show beside the vendor's window, level with its top. Works with the mouse and with a controller, on the Buyback tab too.

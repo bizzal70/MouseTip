@@ -6,7 +6,7 @@ Shows tooltips at the mouse cursor instead of the corner of the screen, and swit
 
 World of Warcraft puts the tooltip for anything in the world (a creature, a player, a mailbox) in the bottom-right corner of the screen. MouseTip shows it at your mouse cursor instead.
 
-Tooltips for buttons, bag items and spells already appear beside what you point at, and are left alone. At a vendor they go beside the window, so they don't cover the things for sale (turn that off in the options or with `/mousetip vendor`).
+Tooltips for buttons, bag items and spells already appear beside what you point at, and are left alone. At a vendor they go beside the window, so they don't cover the things for sale, and a wide one gets a little smaller to stay off your open bags (turn that off in the options or with `/mousetip vendor`).
 
 ## Options
 
