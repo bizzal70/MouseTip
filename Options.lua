@@ -116,7 +116,7 @@ end
 
 local function CreateWindow()
     window = CreateFrame("Frame", addonName .. "Options", UIParent)
-    window:SetSize(328, 258)
+    window:SetSize(328, 286)
     -- Where you last put it, or the middle.
     local saved = ns.db.optionsPoint
     if type(saved) == "table" and saved[1] then
@@ -180,8 +180,14 @@ local function CreateWindow()
         function() ns.db.padCorner = not ns.db.padCorner end,
         "With a controller: lower right corner",
         "A controller has no mouse pointer to follow, so tooltips go to the lower right corner. Not ticked: at the cursor, as with the mouse.")
+    CreateRow(window, -130, true,
+        function() return "At a vendor: beside the window" end,
+        function() return ns.db.vendorBeside end,
+        function() ns.db.vendorBeside = not ns.db.vendorBeside end,
+        "At a vendor: beside the window",
+        "Ticked: tooltips at a vendor show beside the window, so they don't cover what's for sale. Not ticked: the game's own place.")
     -- Cycles through the positions.
-    CreateRow(window, -138, false,
+    CreateRow(window, -166, false,
         function() return "Position: " .. ns.Position().label end,
         nil,
         function()
@@ -195,13 +201,13 @@ local function CreateWindow()
         "Position",
         "Where the tooltip sits beside the mouse pointer. Press to try the next place.")
     -- Tooltip size, cycled, separately for the mouse and a controller.
-    CreateRow(window, -170, false,
+    CreateRow(window, -198, false,
         function() return "Size with the mouse: " .. ns.ScaleLabel(ns.db.scaleMouse) end,
         nil,
         function() ns.NextScale("scaleMouse") end,
         "Size with the mouse",
         "How big tooltips are while you use the mouse. Press for the next size; 100% is the game's own size.")
-    CreateRow(window, -200, false,
+    CreateRow(window, -228, false,
         function() return "Size with a controller: " .. ns.ScaleLabel(ns.db.scalePad) end,
         nil,
         function() ns.NextScale("scalePad") end,
@@ -211,7 +217,7 @@ local function CreateWindow()
     -- Which input the game says is in use now, so it's clear which of the
     -- two sizes (and the corner) applies at the moment.
     status = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    status:SetPoint("TOPLEFT", 16, -234)
+    status:SetPoint("TOPLEFT", 16, -262)
     status:SetJustifyH("LEFT")
 
     -- The controller's cursor doesn't hover: a row's tip comes up as the

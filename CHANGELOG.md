@@ -1,5 +1,10 @@
 # MouseTip
 
+## 0.10.0
+
+- **New: at a vendor, tooltips no longer cover what's for sale.** They show beside the vendor's window, level with its top. Works with the mouse and with a controller, on the Buyback tab too.
+  - Rather have the game's own place? Untick **At a vendor: beside the window** in the options, or type `/mousetip vendor`.
+
 ## 0.9.1
 
 - **Easier to find in the game's addon list:** it now sits under one heading with the other addons, Bizzal's Forever Toolkit.

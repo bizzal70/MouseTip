@@ -3,7 +3,8 @@ local addonName, ns = ...
 -- The game puts tooltips for things in the world (creatures, players,
 -- objects) in the bottom-right corner of the screen. This moves them to the
 -- mouse cursor. Tooltips for buttons and items already sit beside what they
--- describe, and are left alone.
+-- describe, and are left alone, except at a vendor: there they go beside
+-- the vendor's window, not over the things for sale.
 
 -- Where the tooltip sits relative to the cursor. x and y nudge it clear of
 -- the pointer; the "above" anchor is centred by the game and takes none.
@@ -20,6 +21,8 @@ local defaults = {
     position = "above",
     -- While a controller is what is being used: the lower right corner.
     padCorner = true,
+    -- At a vendor, beside the window.
+    vendorBeside = true,
     -- Tooltip size, separately for the mouse and for a controller (1 = the
     -- game's own size, which is never touched then).
     scaleMouse = 1,
@@ -75,6 +78,50 @@ local function MoveToCursor(tooltip, parent)
 end
 
 hooksecurefunc("GameTooltip_SetDefaultAnchor", MoveToCursor)
+
+-- At a vendor the game puts an item's tooltip over its button, growing up;
+-- a tall one is pushed down by the top of the screen and covers the names
+-- and prices. It asks for that place again several times a second
+-- (UpdateTooltip), so the place is changed right as the game sets it, before
+-- the tooltip has any lines: no flicker.
+local VENDOR_ROOM, VENDOR_GAP = 300, 10
+
+local function InVendorWindow(owner)
+    local at = owner
+    for _ = 1, 8 do
+        if at == MerchantFrame then return true end
+        if type(at) ~= "table" or not at.GetParent then return false end
+        at = at:GetParent()
+    end
+    return false
+end
+
+local placing = false
+local function PlaceBesideVendor(tooltip, owner)
+    local scale = MerchantFrame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local left, right = MerchantFrame:GetLeft() * scale, MerchantFrame:GetRight() * scale
+    local onRight = UIParent:GetWidth() - right >= VENDOR_ROOM
+    -- No room on either side: the game's own place.
+    if not onRight and left < VENDOR_ROOM then return end
+    tooltip:SetOwner(owner, "ANCHOR_NONE")
+    tooltip:ClearAllPoints()
+    if onRight then
+        tooltip:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", VENDOR_GAP, 0)
+    else
+        tooltip:SetPoint("TOPRIGHT", MerchantFrame, "TOPLEFT", -VENDOR_GAP, 0)
+    end
+end
+
+function ns.VendorTooltip(tooltip, owner)
+    local db = ns.db
+    if placing or not db or not db.enabled or not db.vendorBeside then return end
+    if not MerchantFrame or not MerchantFrame:IsShown() then return end
+    if tooltip.IsForbidden and tooltip:IsForbidden() then return end
+    placing = true
+    pcall(function() if InVendorWindow(owner) then PlaceBesideVendor(tooltip, owner) end end)
+    placing = false
+end
+hooksecurefunc(GameTooltip, "SetOwner", ns.VendorTooltip)
 
 -- The tooltip's size for the input in use. At the game's own size (100%)
 -- it is left alone, so other tooltip addons' sizes aren't fought over.
@@ -136,6 +183,12 @@ SlashCmdList.MOUSETIP = function(msg)
         ns.db.inCombat = not ns.db.inCombat
     elseif command == "pad" or command == "controller" or command == "gamepad" then
         ns.db.padCorner = not ns.db.padCorner
+    elseif command == "vendor" then
+        ns.db.vendorBeside = not ns.db.vendorBeside
+        ns.Print(ns.db.vendorBeside and "At a vendor, tooltips go beside the window."
+            or "At a vendor, tooltips are in the game's own place.")
+        ns.RefreshOptions()
+        return
     elseif command == "above" or command == "right" or command == "left" then
         ns.db.position = command
     elseif command == "size" then
@@ -155,6 +208,7 @@ SlashCmdList.MOUSETIP = function(msg)
         ns.Print("/mousetip above, right or left - where the tooltip sits beside the cursor")
         ns.Print("/mousetip combat - whether tooltips also follow the mouse in combat")
         ns.Print("/mousetip pad - with a controller, tooltips in the lower right corner (on) or at the cursor")
+        ns.Print("/mousetip vendor - at a vendor, tooltips beside the window (on) or in the game's own place")
         ns.Print("/mousetip size - tooltip size for the input you're using now (mouse and controller are set apart)")
         ns.Print("/mousetip debug - version and settings, for a bug report")
         return

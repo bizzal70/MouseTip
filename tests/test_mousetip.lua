@@ -52,6 +52,42 @@ function fragile:SetOwner(_, anchor) if anchor ~= "ANCHOR_NONE" then error("refu
 GameTooltip_SetDefaultAnchor(fragile, UIParent)
 check(fragile.placed, "if the client refuses the move, nothing breaks")
 
+-- At a vendor: beside the window.
+do
+    local function At(frame, left, right) frame.GetLeft = function() return left end; frame.GetRight = function() return right end end
+    local oldWidth = rawget(UIParent, "GetWidth")
+    UIParent.GetWidth = function() return 1229 end
+    MerchantFrame = CreateFrame("Frame")
+    MerchantFrame.GetParent = function() return UIParent end
+    local item = CreateFrame("Button"); item.GetParent = function() return MerchantFrame end
+    local elsewhere = CreateFrame("Button"); elsewhere.GetParent = function() return UIParent end
+    local function Over(button) GameTooltip.__point = nil; GameTooltip:SetOwner(button, "ANCHOR_RIGHT"); return GameTooltip.__owner, GameTooltip.__point end
+    At(MerchantFrame, 10, 350)
+    MerchantFrame:Show()
+    local own, point = Over(item)
+    check(own[1] == item and own[2] == "ANCHOR_NONE" and point[1] == "TOPLEFT" and point[2] == MerchantFrame and point[3] == "TOPRIGHT", "at a vendor, the tooltip goes to the right of the window")
+    own, point = Over(elsewhere)
+    check(own[2] == "ANCHOR_RIGHT" and not point, "a button outside the vendor's window is left alone")
+    At(MerchantFrame, 800, 1140)
+    own, point = Over(item)
+    check(point[1] == "TOPRIGHT" and point[3] == "TOPLEFT", "no room on the right: on the left")
+    At(MerchantFrame, 200, 1000)
+    own, point = Over(item)
+    check(own[2] == "ANCHOR_RIGHT" and not point, "no room on either side: the game's own place")
+    At(MerchantFrame, 10, 350)
+    SlashCmdList.MOUSETIP("vendor")
+    own = Over(item)
+    check(own[2] == "ANCHOR_RIGHT" and ns.db.vendorBeside == false, "/mousetip vendor turns it off")
+    SlashCmdList.MOUSETIP("vendor")
+    ns.db.enabled = false
+    check(Over(item)[2] == "ANCHOR_RIGHT", "switched off, MouseTip leaves vendors alone too")
+    ns.db.enabled = true
+    MerchantFrame:Hide()
+    check(Over(item)[2] == "ANCHOR_RIGHT", "nothing once the vendor's window is closed")
+    MerchantFrame, UIParent.GetWidth = nil, oldWidth
+    check(Over(item)[2] == "ANCHOR_RIGHT", "no vendor's window at all: no error")
+end
+
 -- options window
 -- "How to use": first, once, for a new player (HowTo.lua).
 do
@@ -86,15 +122,17 @@ local rows = {}
 for _, f in ipairs(Frames()) do
     if rawget(f, "Refresh") and f.__scripts.OnClick then rows[#rows + 1] = f end
 end
-check(#rows == 6, "the options have six controls")
+check(#rows == 7, "the options have seven controls")
 rows[1].__scripts.OnClick(rows[1]); check(ns.db.enabled ~= before[1], "the first switches the addon off and on")
 rows[1].__scripts.OnClick(rows[1])
 rows[2].__scripts.OnClick(rows[2]); check(ns.db.inCombat ~= before[2], "the second switches combat")
 rows[2].__scripts.OnClick(rows[2])
 rows[3].__scripts.OnClick(rows[3]); check(ns.db.padCorner == false, "the third switches the controller corner")
 rows[3].__scripts.OnClick(rows[3])
-rows[4].__scripts.OnClick(rows[4]); check(ns.db.position == "right", "the fourth steps to the next position")
-rows[4].__scripts.OnClick(rows[4]); rows[4].__scripts.OnClick(rows[4])
+rows[4].__scripts.OnClick(rows[4]); check(ns.db.vendorBeside == false, "the fourth switches the vendor's tooltips")
+rows[4].__scripts.OnClick(rows[4]); check(ns.db.vendorBeside == true, "and back")
+rows[5].__scripts.OnClick(rows[5]); check(ns.db.position == "right", "the fifth steps to the next position")
+rows[5].__scripts.OnClick(rows[5]); rows[5].__scripts.OnClick(rows[5])
 check(ns.db.position == "above", "and comes back round to the first")
 MouseTip_OnAddonCompartmentClick()
 check(not MouseTipOptions:IsShown(), "the minimap addon list entry toggles the options")
@@ -267,7 +305,7 @@ do
         local f = Frames()[i]
         if rawget(f, "Refresh") and rawget(f, "tip") then rows[#rows + 1] = f end
     end
-    check(#rows == 6, "every option row has a tip")
+    check(#rows == 7, "every option row has a tip")
     local lines = {}
     rawset(GameTooltip, "AddLine", function(_, text) lines[#lines + 1] = text end)
     rawset(GameTooltip, "IsOwned", function(_, who) return GameTooltip.__owner and GameTooltip.__owner[1] == who end)
